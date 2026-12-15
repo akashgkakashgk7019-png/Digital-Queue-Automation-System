@@ -1,0 +1,61 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Start Full-Stack App (Port 3000)",
+      "type": "npm",
+      "script": "dev",
+      "isBackground": true,
+      "problemMatcher": [],
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      }
+    },
+    {
+      "label": "Start Backend API Only (Port 3000)",
+      "type": "npm",
+      "script": "dev:backend",
+      "isBackground": true,
+      "problemMatcher": []
+    },
+    {
+      "label": "Start Frontend Only (Vite Port 5173)",
+      "type": "npm",
+      "script": "dev:frontend",
+      "isBackground": true,
+      "problemMatcher": []
+    },
+    {
+      "label": "Build Production Bundle",
+      "type": "npm",
+      "script": "build",
+      "problemMatcher": []
+    },
+    {
+      "label": "Start Production Server (Port 3000)",
+      "type": "npm",
+      "script": "start:prod",
+      "isBackground": true,
+      "problemMatcher": []
+    },
+    {
+      "label": "TypeScript Type Check",
+      "type": "npm",
+      "script": "lint",
+      "problemMatcher": ["$tsc"]
+    },
+    {
+      "label": "Check Local PostgreSQL Connection",
+      "type": "npm",
+      "script": "db:check",
+      "problemMatcher": []
+    },
+    {
+      "label": "Push Database Schema (Local DB)",
+      "type": "npm",
+      "script": "db:push",
+      "problemMatcher": []
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Digital Queue Automation System — Karnataka Municipal Services",
+  "description": "Smart Digital Service Portal for Karnataka Government Municipal Corporation offices with online token booking, real-time queue tracking, civic issue reporting, reward points, and ESP32 IoT integration.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
