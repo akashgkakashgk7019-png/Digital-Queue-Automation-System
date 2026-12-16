@@ -10,6 +10,7 @@ import {
   tokens,
 } from '../../db/schema.ts';
 import { ensureDatabaseSeeded } from '../seed.ts';
+import { toIstDateString } from '../reminderService.ts';
 
 const router = Router();
 
@@ -84,7 +85,7 @@ router.get('/current-token', async (req, res) => {
       return res.status(401).json({ error: 'Invalid ESP32 device credentials.' });
     }
 
-    const todayStr = new Date().toISOString().slice(0, 10);
+    const todayStr = toIstDateString(new Date());
     const servingConditions = [
       eq(tokens.officeId, device.officeId),
       eq(tokens.tokenDate, todayStr),

@@ -20,6 +20,8 @@ function normalizeKey(value: string): string {
 export interface UlbSyncSummary {
   taluksAdded: number;
   existingOfficesMetadataUpdated: number;
+  demoOfficesSafeguarded: number;
+  existingRecordsMatched: number;
   newOfficesInserted: number;
   duplicatesPrevented: number;
   skippedUnresolvedTaluk: string[];
@@ -68,17 +70,83 @@ export async function syncKarnatakaUlbsTransactional(): Promise<UlbSyncSummary> 
     // 2. Preserve existing 10 office records; populate ONLY their new verification metadata
     const existingOffices = await tx.select().from(municipalOffices);
     let existingOfficesMetadataUpdated = 0;
+    let demoOfficesSafeguarded = 0;
+    const verifiedSeedByCode = new Map(
+      KARNATAKA_OFFICIAL_ULBS
+        .filter((ulb) => ulb.verificationStatus === 'verified')
+        .map((ulb) => [ulb.officeCode.toUpperCase(), ulb])
+    );
 
     for (const off of existingOffices) {
       const meta = EXISTING_OFFICE_VERIFICATION_METADATA[off.officeCode];
-      if (meta && (!off.sourceUrl || off.verificationStatus === 'pending_verification')) {
+      if (off.isDemoData) {
+        const values: Partial<typeof municipalOffices.$inferInsert> = {};
+        if (meta) {
+          values.officeType = meta.officeType;
+          values.sourceUrl = off.sourceUrl || meta.sourceUrl;
+        }
+        if (off.verificationStatus === 'verified' && off.verifiedBy === null) {
+          values.verificationStatus = 'pending_verification';
+          values.verifiedAt = null;
+        }
+        if (
+          off.locationVerifiedBy === null &&
+          !off.locationSourceUrl &&
+          (off.latitude !== null ||
+            off.longitude !== null ||
+            off.locationVerificationStatus === 'verified')
+        ) {
+          values.latitude = null;
+          values.longitude = null;
+          values.locationVerificationStatus = 'pending_verification';
+          values.locationVerifiedAt = null;
+          values.locationSourceUrl = null;
+          values.locationVerificationNotes = null;
+        }
+        if (Object.keys(values).length > 0) {
+          await tx
+            .update(municipalOffices)
+            .set(values)
+            .where(eq(municipalOffices.id, off.id));
+          demoOfficesSafeguarded++;
+        }
+        continue;
+      }
+
+      const verifiedSeed = verifiedSeedByCode.get(off.officeCode.toUpperCase());
+      if (
+        verifiedSeed &&
+        off.verificationStatus === 'pending_verification' &&
+        off.verifiedBy === null
+      ) {
+        await tx
+          .update(municipalOffices)
+          .set({
+            officeType: verifiedSeed.officeType,
+            sourceUrl: verifiedSeed.sourceUrl,
+            verificationStatus: 'verified',
+            verifiedAt: new Date(),
+            address: off.address || verifiedSeed.address || null,
+            contactPhone: off.contactPhone || verifiedSeed.contactPhone || null,
+            contactEmail: off.contactEmail || verifiedSeed.contactEmail || null,
+            reviewNotes: verifiedSeed.reviewNotes ?? off.reviewNotes,
+          })
+          .where(eq(municipalOffices.id, off.id));
+        existingOfficesMetadataUpdated++;
+        continue;
+      }
+
+      if (
+        meta &&
+        !off.sourceUrl &&
+        off.verificationStatus === 'pending_verification' &&
+        off.verifiedBy === null
+      ) {
         await tx
           .update(municipalOffices)
           .set({
             officeType: meta.officeType,
             sourceUrl: meta.sourceUrl,
-            verificationStatus: 'verified',
-            verifiedAt: off.verifiedAt ?? new Date(),
             reviewNotes: off.reviewNotes ?? meta.reviewNotes,
           })
           .where(eq(municipalOffices.id, off.id));
@@ -92,6 +160,7 @@ export async function syncKarnatakaUlbsTransactional(): Promise<UlbSyncSummary> 
       existingOffices.map((o) => `${o.districtId}::${o.talukId}::${normalizeKey(o.nameEn)}`)
     );
 
+    let existingRecordsMatched = 0;
     let newOfficesInserted = 0;
     let duplicatesPrevented = 0;
     const skippedUnresolvedTaluk: string[] = [];
@@ -112,7 +181,11 @@ export async function syncKarnatakaUlbsTransactional(): Promise<UlbSyncSummary> 
       const codeKey = ulb.officeCode.toUpperCase();
       const nameKey = `${dist.id}::${taluk.id}::${normalizeKey(ulb.nameEn)}`;
 
-      if (existingCodes.has(codeKey) || existingNameKeys.has(nameKey)) {
+      if (existingCodes.has(codeKey)) {
+        existingRecordsMatched++;
+        continue;
+      }
+      if (existingNameKeys.has(nameKey)) {
         duplicatesPrevented++;
         continue;
       }
@@ -168,6 +241,8 @@ export async function syncKarnatakaUlbsTransactional(): Promise<UlbSyncSummary> 
     return {
       taluksAdded,
       existingOfficesMetadataUpdated,
+      demoOfficesSafeguarded,
+      existingRecordsMatched,
       newOfficesInserted,
       duplicatesPrevented,
       skippedUnresolvedTaluk,

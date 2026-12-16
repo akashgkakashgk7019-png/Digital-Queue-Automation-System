@@ -26,6 +26,7 @@ import { verifyRewardPassByToken } from '../rewardWalletService.ts';
 import { ensureDatabaseSeeded } from '../seed.ts';
 import { attachIntParamValidators, parseOptionalPositiveInt } from '../validation.ts';
 import { listEnrichedHolidays } from '../holidayService.ts';
+import { toIstDateString } from '../reminderService.ts';
 
 const router = Router();
 attachIntParamValidators(router, ['officeId']);
@@ -204,7 +205,7 @@ router.get('/live-board/:officeId', async (req, res) => {
       return res.status(400).json({ error: 'Invalid office ID.' });
     }
 
-    const todayStr = new Date().toISOString().slice(0, 10);
+    const todayStr = toIstDateString(new Date());
     const [officeRow] = await db
       .select({
         office: municipalOffices,

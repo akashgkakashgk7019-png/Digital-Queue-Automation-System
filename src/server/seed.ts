@@ -27,6 +27,8 @@ import {
   SERVICES_SEED,
   STATEWIDE_HOLIDAYS_SEED,
 } from '../db/karnatakaData.ts';
+import { syncKarnatakaUlbsTransactional } from './syncKarnatakaUlbs.ts';
+import { applyVerifiedKarnatakaOfficeLocations } from './verifyKarnatakaOfficeLocations.ts';
 
 let seedPromise: Promise<void> | null = null;
 let seeded = false;
@@ -62,45 +64,42 @@ async function runSeed(): Promise<void> {
   }
 
   // 2. Seed Karnataka Districts & Taluks (31 Official Districts from LGD)
-  const [{ value: districtCount }] = await db.select({ value: count() }).from(districts);
-  if (Number(districtCount) === 0) {
-    for (const d of KARNATAKA_DISTRICTS) {
-      const [insertedDistrict] = await db
-        .insert(districts)
-        .values({
-          lgdCode: d.lgdCode,
-          nameEn: d.nameEn,
-          nameKn: d.nameKn,
-          division: d.division,
-          latitude: d.latitude,
-          longitude: d.longitude,
-        })
-        .onConflictDoNothing({ target: districts.lgdCode })
-        .returning();
+  for (const d of KARNATAKA_DISTRICTS) {
+    const [insertedDistrict] = await db
+      .insert(districts)
+      .values({
+        lgdCode: d.lgdCode,
+        nameEn: d.nameEn,
+        nameKn: d.nameKn,
+        division: d.division,
+        latitude: d.latitude,
+        longitude: d.longitude,
+      })
+      .onConflictDoNothing({ target: districts.lgdCode })
+      .returning();
 
-      let districtId = insertedDistrict?.id;
-      if (!districtId) {
-        const existing = await db
-          .select({ id: districts.id })
-          .from(districts)
-          .where(eq(districts.lgdCode, d.lgdCode))
-          .limit(1);
-        districtId = existing[0]?.id;
-      }
+    let districtId = insertedDistrict?.id;
+    if (!districtId) {
+      const existing = await db
+        .select({ id: districts.id })
+        .from(districts)
+        .where(eq(districts.lgdCode, d.lgdCode))
+        .limit(1);
+      districtId = existing[0]?.id;
+    }
 
-      if (districtId && d.taluks.length > 0) {
-        await db
-          .insert(taluks)
-          .values(
-            d.taluks.map((t) => ({
-              districtId: districtId!,
-              lgdCode: t.lgdCode,
-              nameEn: t.nameEn,
-              nameKn: t.nameKn,
-            }))
-          )
-          .onConflictDoNothing({ target: taluks.lgdCode });
-      }
+    if (districtId && d.taluks.length > 0) {
+      await db
+        .insert(taluks)
+        .values(
+          d.taluks.map((t) => ({
+            districtId: districtId!,
+            lgdCode: t.lgdCode,
+            nameEn: t.nameEn,
+            nameKn: t.nameKn,
+          }))
+        )
+        .onConflictDoNothing({ target: taluks.lgdCode });
     }
   }
 
@@ -382,4 +381,7 @@ async function runSeed(): Promise<void> {
       }
     }
   }
+
+  await syncKarnatakaUlbsTransactional();
+  await applyVerifiedKarnatakaOfficeLocations();
 }

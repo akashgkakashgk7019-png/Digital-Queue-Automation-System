@@ -9,24 +9,59 @@ import {
 } from '../lib/api.ts';
 import { announceTokenVoice } from '../lib/speech.ts';
 import { useNavigationHistory } from '../lib/useNavigationHistory.ts';
-import { Esp32Simulator } from '../components/Esp32Simulator.tsx';
 import {
   OfficerPortalShell,
   type OfficerNavTabId,
   type OfficerQueueFocusMode,
 } from '../components/OfficerPortalShell.tsx';
 import { PortalBackButton } from '../components/PortalBackButton.tsx';
-import { OfficerQueueDeskView } from '../components/OfficerQueueDeskView.tsx';
-import {
-  OfficerApplicationsTab,
-  OfficerComplaintsTab,
-  OfficerDailyReportsTab,
-  OfficerQrVerifyModal,
-} from '../components/OfficerSecondaryTabs.tsx';
-import { SmartEmployeeTools } from '../components/SmartEmployeeTools.tsx';
-import { OfficerRewardsDashboard } from '../components/OfficerRewardsDashboard.tsx';
-import { PublicHolidaysView } from '../components/PublicHolidaysView.tsx';
 import type { EmployeeOverviewData, OfficerQrResult } from '../components/officerTypes.ts';
+
+const Esp32Simulator = React.lazy(() =>
+  import('../components/Esp32Simulator.tsx').then((module) => ({
+    default: module.Esp32Simulator,
+  }))
+);
+const OfficerQueueDeskView = React.lazy(() =>
+  import('../components/OfficerQueueDeskView.tsx').then((module) => ({
+    default: module.OfficerQueueDeskView,
+  }))
+);
+const OfficerApplicationsTab = React.lazy(() =>
+  import('../components/OfficerSecondaryTabs.tsx').then((module) => ({
+    default: module.OfficerApplicationsTab,
+  }))
+);
+const OfficerComplaintsTab = React.lazy(() =>
+  import('../components/OfficerSecondaryTabs.tsx').then((module) => ({
+    default: module.OfficerComplaintsTab,
+  }))
+);
+const OfficerDailyReportsTab = React.lazy(() =>
+  import('../components/OfficerSecondaryTabs.tsx').then((module) => ({
+    default: module.OfficerDailyReportsTab,
+  }))
+);
+const OfficerQrVerifyModal = React.lazy(() =>
+  import('../components/OfficerSecondaryTabs.tsx').then((module) => ({
+    default: module.OfficerQrVerifyModal,
+  }))
+);
+const SmartEmployeeTools = React.lazy(() =>
+  import('../components/SmartEmployeeTools.tsx').then((module) => ({
+    default: module.SmartEmployeeTools,
+  }))
+);
+const OfficerRewardsDashboard = React.lazy(() =>
+  import('../components/OfficerRewardsDashboard.tsx').then((module) => ({
+    default: module.OfficerRewardsDashboard,
+  }))
+);
+const PublicHolidaysView = React.lazy(() =>
+  import('../components/PublicHolidaysView.tsx').then((module) => ({
+    default: module.PublicHolidaysView,
+  }))
+);
 
 interface OfficerNavEntry {
   tab: OfficerNavTabId;
@@ -787,6 +822,16 @@ export const EmployeeDashboard: React.FC<{ onOpenLiveDisplay: () => void }> = ({
         (canGoBack ? officerEntryLabel({ tab: 'queue', focusMode: 'dashboard' }) : null)
       }
     >
+      <React.Suspense
+        fallback={
+          <div className="flex min-h-[240px] items-center justify-center" role="status" aria-live="polite">
+            <div className="w-7 h-7 border-2 border-[#0B2545] border-t-transparent rounded-full animate-spin mr-3" />
+            <span className="text-sm text-slate-600 dark:text-slate-300">
+              {tr(lang, 'Loading this section...', 'ಈ ವಿಭಾಗ ಲೋಡ್ ಆಗುತ್ತಿದೆ...')}
+            </span>
+          </div>
+        }
+      >
       {error && (
         <div className="mb-4 px-4 py-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-800 flex items-center justify-between gap-3 shadow-2xs">
           <span>{error}</span>
@@ -941,15 +986,17 @@ export const EmployeeDashboard: React.FC<{ onOpenLiveDisplay: () => void }> = ({
       )}
 
       {/* QR Verification Modal */}
-      <OfficerQrVerifyModal
-        lang={lang}
-        open={qrModalOpen}
-        onClose={() => setQrModalOpen(false)}
-        qrInput={qrInput}
-        setQrInput={setQrInput}
-        qrResult={qrResult}
-        onSubmitVerify={handleVerifyQr}
-      />
+      {qrModalOpen && (
+        <OfficerQrVerifyModal
+          lang={lang}
+          open={qrModalOpen}
+          onClose={() => setQrModalOpen(false)}
+          qrInput={qrInput}
+          setQrInput={setQrInput}
+          qrResult={qrResult}
+          onSubmitVerify={handleVerifyQr}
+        />
+      )}
 
       {/* Authorized Document Preview Modal */}
       {previewDoc && (
@@ -1001,6 +1048,7 @@ export const EmployeeDashboard: React.FC<{ onOpenLiveDisplay: () => void }> = ({
           </div>
         </div>
       )}
+      </React.Suspense>
     </OfficerPortalShell>
   );
 };

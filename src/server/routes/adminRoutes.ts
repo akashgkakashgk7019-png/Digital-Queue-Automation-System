@@ -1554,7 +1554,7 @@ router.post('/offices', async (req: AuthRequest, res) => {
     }
 
     const hasCoords = coordCheck.latitude !== null && coordCheck.longitude !== null;
-    const effectiveLocationSourceUrl = locUrlCheck.value || urlCheck.value;
+    const effectiveLocationSourceUrl = locUrlCheck.value;
     const locationVerificationStatus = hasCoords ? requestedLocationStatus : 'pending_verification';
 
     if (requestedLocationStatus === 'verified' && !hasCoords) {
@@ -1678,7 +1678,7 @@ router.post('/offices', async (req: AuthRequest, res) => {
           locationVerificationStatus,
           locationVerifiedAt: locationVerificationStatus === 'verified' ? new Date() : null,
           locationVerifiedBy: locationVerificationStatus === 'verified' ? req.authUser!.id : null,
-          locationSourceUrl: locUrlCheck.value || (locationVerificationStatus === 'verified' ? effectiveLocationSourceUrl : null),
+          locationSourceUrl: locUrlCheck.value,
           locationVerificationNotes: locationNotesRaw || null,
           isDemoData: false,
           isActive: true,
@@ -1900,7 +1900,7 @@ router.patch('/offices/:id', async (req: AuthRequest, res) => {
       nextLocationVerificationStatus = 'pending_verification';
     }
 
-    const effectiveLocationSource = nextLocationSourceUrl || nextSourceUrl;
+    const effectiveLocationSource = nextLocationSourceUrl;
     if (nextLocationVerificationStatus === 'verified' && !effectiveLocationSource) {
       return res.status(400).json({
         error:
@@ -1926,6 +1926,19 @@ router.patch('/offices/:id', async (req: AuthRequest, res) => {
       body.contactEmail !== undefined
         ? String(body.contactEmail || '').trim() || null
         : existing.contactEmail;
+    const isPromotingDemoOffice =
+      existing.isDemoData && nextVerificationStatus === 'verified';
+    if (
+      isPromotingDemoOffice &&
+      (!nextAddress ||
+        /\bdemo\b/i.test(`${nextNameEn} ${nextAddress}`) ||
+        /\.example\b/i.test(nextContactEmail || ''))
+    ) {
+      return res.status(400).json({
+        error:
+          'Replace demo-only office details with verified office name and address before marking this record as verified.',
+      });
+    }
     const nextReviewNotes =
       body.reviewNotes !== undefined
         ? String(body.reviewNotes || '').trim() || null
@@ -1988,10 +2001,9 @@ router.patch('/offices/:id', async (req: AuthRequest, res) => {
           : nextLocationVerificationStatus === 'verified'
             ? existing.locationVerifiedBy
             : null,
-        locationSourceUrl:
-          nextLocationSourceUrl ||
-          (nextLocationVerificationStatus === 'verified' ? effectiveLocationSource : null),
+        locationSourceUrl: nextLocationSourceUrl,
         locationVerificationNotes: nextLocationVerificationNotes,
+        isDemoData: isPromotingDemoOffice ? false : existing.isDemoData,
         isActive: nextIsActive,
       })
       .where(eq(municipalOffices.id, id))

@@ -606,9 +606,13 @@ export const KARNATAKA_OFFICIAL_ULBS: KarnatakaUlbSeedRecord[] = [
     nameEn: 'Town Municipal Council, Bagepalli',
     nameKn: 'ಪುರಸಭೆ, ಬಾಗೇಪಲ್ಲಿ',
     officeType: 'Town Municipal Council (TMC)',
-    sourceUrl: 'https://chikkaballapur.nic.in',
-    verificationStatus: 'pending_verification',
-    reviewNotes: PENDING_CLASSIFICATION_NOTE,
+    sourceUrl: 'http://www.bagepallitown.mrc.gov.in/',
+    verificationStatus: 'verified',
+    address: 'DVG Main Road, 21st Ward, Opp. KET, Bagepalli, Chikkaballapur District, Karnataka 561207',
+    contactPhone: '08150-282221',
+    contactEmail: 'ka.bagepalli.tmc@gmail.com',
+    reviewNotes:
+      'Office identity, classification, address, phone, and email verified from the official Bagepalli TMC website. GPS coordinates remain pending field verification.',
   },
   {
     officeCode: 'KA-CBP-CMC-CHINTAMANI',
@@ -878,9 +882,13 @@ export const KARNATAKA_OFFICIAL_ULBS: KarnatakaUlbSeedRecord[] = [
     nameEn: 'Town Municipal Council, Channagiri',
     nameKn: 'ಪುರಸಭೆ, ಚನ್ನಗಿರಿ',
     officeType: 'Town Municipal Council (TMC)',
-    sourceUrl: 'https://davanagere.nic.in',
-    verificationStatus: 'pending_verification',
-    reviewNotes: PENDING_CLASSIFICATION_NOTE,
+    sourceUrl: 'http://www.channagiritown.mrc.gov.in/',
+    verificationStatus: 'verified',
+    address: 'NH-13 Main Road, Channagiri, Davangere District, Karnataka 577213',
+    contactPhone: '08189-200321',
+    contactEmail: 'ka.channagiri.tmc@gmail.com',
+    reviewNotes:
+      'Office identity, classification, address, phone, and email verified from the official Channagiri TMC contact page. GPS coordinates remain pending field verification.',
   },
   {
     officeCode: 'KA-DVG-TMC-HONNALI',
@@ -889,9 +897,12 @@ export const KARNATAKA_OFFICIAL_ULBS: KarnatakaUlbSeedRecord[] = [
     nameEn: 'Town Municipal Council, Honnali',
     nameKn: 'ಪುರಸಭೆ, ಹೊನ್ನಾಳಿ',
     officeType: 'Town Municipal Council (TMC)',
-    sourceUrl: 'https://davanagere.nic.in',
-    verificationStatus: 'pending_verification',
-    reviewNotes: PENDING_CLASSIFICATION_NOTE,
+    sourceUrl: 'http://www.honnalitown.mrc.gov.in/',
+    verificationStatus: 'verified',
+    address: 'T M Main Road, Honnali, Davangere District, Karnataka 577217',
+    contactEmail: 'ka.honnali.tmc@gmail.com',
+    reviewNotes:
+      'Office identity, classification, address, and email verified from the official Honnali TMC website. The website lists inconsistent phone numbers, so phone and GPS remain pending verification.',
   },
   {
     officeCode: 'KA-DVG-TP-JAGALURU',
@@ -900,9 +911,13 @@ export const KARNATAKA_OFFICIAL_ULBS: KarnatakaUlbSeedRecord[] = [
     nameEn: 'Town Panchayat, Jagaluru',
     nameKn: 'ಪಟ್ಟಣ ಪಂಚಾಯತ್, ಜಗಳೂರು',
     officeType: 'Town Panchayat',
-    sourceUrl: 'https://davanagere.nic.in',
-    verificationStatus: 'pending_verification',
-    reviewNotes: PENDING_CLASSIFICATION_NOTE,
+    sourceUrl: 'http://www.jagalurtown.mrc.gov.in/',
+    verificationStatus: 'verified',
+    address: 'Shri Krishna Badavane, Davanagere Dist, Karnataka - 577528',
+    contactPhone: '08196-227118',
+    contactEmail: 'ka.jagalur.tp@gmail.com',
+    reviewNotes:
+      'Official DMA directory lists Jagalur Town Panchayat and links to this GoK website. The official contact page verifies the office name, address, phone, email, and website. Previous district source: https://davanagere.nic.in. GPS remains pending; no office coordinates were found in official sources.',
   },
   {
     officeCode: 'KA-DVG-TP-NYAMATHI',
@@ -911,9 +926,13 @@ export const KARNATAKA_OFFICIAL_ULBS: KarnatakaUlbSeedRecord[] = [
     nameEn: 'Town Panchayat, Nyamathi',
     nameKn: 'ಪಟ್ಟಣ ಪಂಚಾಯತ್, ನ್ಯಾಮತಿ',
     officeType: 'Town Panchayat',
-    sourceUrl: 'https://davanagere.nic.in',
-    verificationStatus: 'pending_verification',
-    reviewNotes: PENDING_CLASSIFICATION_NOTE,
+    sourceUrl: 'http://www.nyamathitown.mrc.gov.in/',
+    verificationStatus: 'verified',
+    address: 'Neharu Road, Nyamathi, Davanagere District, Karnataka 577223',
+    contactPhone: '081-88200106',
+    contactEmail: 'ka.nyamathi.tp@gmail.com',
+    reviewNotes:
+      'Office identity, classification, address, phone, and email verified from the official Nyamathi Town Panchayat contact page. GPS coordinates remain pending field verification.',
   },
 
   // 13. Dharwad (dharwad.nic.in — Hubballi-Dharwad Municipal Corporation already exists as KA-HDM-MCC-01)

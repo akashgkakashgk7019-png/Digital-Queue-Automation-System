@@ -1,7 +1,4 @@
-import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
-import QRCode from 'qrcode';
-import writeXlsxFile, { type SheetData } from 'write-excel-file/browser';
+import type { SheetData } from 'write-excel-file/browser';
 import type { LangCode } from '../types/index.ts';
 import { stripDemoText } from './api.ts';
 
@@ -21,6 +18,7 @@ export interface ReceiptPayload {
 }
 
 export async function generateReceiptQrDataUrl(payload: ReceiptPayload): Promise<string> {
+  const { default: QRCode } = await import('qrcode');
   const verifyPayload = JSON.stringify({
     token: payload.tokenNumber,
     appointment: payload.appointmentCode,
@@ -241,6 +239,7 @@ async function renderKannadaDocumentPdf(options: {
     ctx.fillText(line, 70, footY + idx * 28);
   });
 
+  const { default: jsPDF } = await import('jspdf');
   const doc = new jsPDF({ unit: 'pt', format: 'a4' });
   const imgData = canvas.toDataURL('image/png');
   doc.addImage(imgData, 'PNG', 0, 0, 595.28, 841.89);
@@ -294,6 +293,10 @@ export async function downloadTokenReceiptPdf(
     return;
   }
 
+  const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([
+    import('jspdf'),
+    import('jspdf-autotable'),
+  ]);
   const doc = new jsPDF({ unit: 'pt', format: 'a4' });
 
   // Tricolour top ribbon
@@ -398,10 +401,10 @@ export interface AdminReportExportData {
   };
 }
 
-export function exportAdminReportPdf(
+export async function exportAdminReportPdf(
   report: AdminReportExportData,
   lang: LangCode = 'en'
-): void {
+): Promise<void> {
   if (lang === 'kn') {
     const periodKn =
       report.period === 'daily'
@@ -411,7 +414,7 @@ export function exportAdminReportPdf(
           : report.period === 'monthly'
             ? 'ಮಾಸಿಕ'
             : report.period;
-    void renderKannadaDocumentPdf({
+    await renderKannadaDocumentPdf({
       fileName: `Karnataka-Municipal-Report-${report.period}-${report.startDate}.pdf`,
       orgHeader: 'ಕರ್ನಾಟಕ ನಗರ ಪಾಲಿಕೆ · ಡಿಜಿಟಲ್ ಕ್ಯೂ ಆಟೋಮೇಷನ್ ವ್ಯವಸ್ಥೆ',
       title: `ಅಧಿಕೃತ ಕಾರ್ಯಾಚರಣಾ ವಿಶ್ಲೇಷಣಾ ವರದಿ (${periodKn})`,
@@ -465,6 +468,10 @@ export function exportAdminReportPdf(
     return;
   }
 
+  const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([
+    import('jspdf'),
+    import('jspdf-autotable'),
+  ]);
   const doc = new jsPDF({ unit: 'pt', format: 'a4' });
 
   doc.setFillColor(11, 37, 69);
@@ -515,6 +522,7 @@ export async function exportAdminReportExcel(
   report: AdminReportExportData,
   lang: LangCode = 'en'
 ): Promise<void> {
+  const { default: writeXlsxFile } = await import('write-excel-file/browser');
   const isKn = lang === 'kn';
   const serviceSheet: SheetData = [
     [

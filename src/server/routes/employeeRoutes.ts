@@ -53,6 +53,7 @@ import {
   createApplicationStatusReminder,
   createComplaintUpdateReminder,
   createTokenApproachingReminder,
+  toIstDateString,
 } from '../reminderService.ts';
 import {
   CitizenCategoryError,
@@ -82,7 +83,7 @@ router.use(requireAuth, requireRole('employee', 'admin'));
 router.get('/overview', async (req: AuthRequest, res) => {
   try {
     const user = req.authUser!;
-    const todayStr = new Date().toISOString().slice(0, 10);
+    const todayStr = toIstDateString(new Date());
 
     const rawDeptQuery = req.query.departmentId;
     const requestedDeptId =
@@ -678,7 +679,7 @@ router.post('/queue/call-next', async (req: AuthRequest, res) => {
     }
 
     const counterNumber = user.employeeProfile?.counterNumber || String(req.body.counterNumber || 'Counter 1');
-    const todayStr = new Date().toISOString().slice(0, 10);
+    const todayStr = toIstDateString(new Date());
 
     if (!officeId) {
       return res.status(400).json({ error: 'Assigned municipal office is required.' });

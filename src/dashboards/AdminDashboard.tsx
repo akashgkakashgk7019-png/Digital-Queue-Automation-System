@@ -45,24 +45,58 @@ import { sanitizeHttpUrl } from '../lib/officeLocator.ts';
 import { useNavigationHistory } from '../lib/useNavigationHistory.ts';
 import type { NavItem } from '../components/DashboardShell.tsx';
 import { AdminPortalShell } from '../components/AdminPortalShell.tsx';
-import { AdminOverviewView } from '../components/AdminOverviewView.tsx';
-import { AdminApplicationAssignmentPanel } from '../components/AdminApplicationAssignmentPanel.tsx';
-import { AdminDocumentVerificationSection } from '../components/AdminDocumentVerificationSection.tsx';
-import { AdminMultiDepartmentPanel } from '../components/AdminMultiDepartmentPanel.tsx';
-import { AdminReminderManagementPanel } from '../components/AdminReminderManagementPanel.tsx';
-import { AdminCitizenCategoryPanel } from '../components/AdminCitizenCategoryPanel.tsx';
 import type {
   AdminOverviewResponse,
   AssignedDepartmentInfo,
   OfficerWorkloadMetrics,
 } from '../components/adminTypes.ts';
-import { Esp32Simulator } from '../components/Esp32Simulator.tsx';
-import { SmartAdminModules, type SmartAdminView } from '../components/SmartAdminModules.tsx';
+import type { SmartAdminView } from '../components/SmartAdminModules.tsx';
 import {
   SearchableLocationSelect,
   buildLocationSearchText,
 } from '../components/SearchableLocationSelect.tsx';
 import type { IotDeviceInfo } from '../types/index.ts';
+
+const AdminOverviewView = React.lazy(() =>
+  import('../components/AdminOverviewView.tsx').then((module) => ({
+    default: module.AdminOverviewView,
+  }))
+);
+const AdminApplicationAssignmentPanel = React.lazy(() =>
+  import('../components/AdminApplicationAssignmentPanel.tsx').then((module) => ({
+    default: module.AdminApplicationAssignmentPanel,
+  }))
+);
+const AdminDocumentVerificationSection = React.lazy(() =>
+  import('../components/AdminDocumentVerificationSection.tsx').then((module) => ({
+    default: module.AdminDocumentVerificationSection,
+  }))
+);
+const AdminMultiDepartmentPanel = React.lazy(() =>
+  import('../components/AdminMultiDepartmentPanel.tsx').then((module) => ({
+    default: module.AdminMultiDepartmentPanel,
+  }))
+);
+const AdminReminderManagementPanel = React.lazy(() =>
+  import('../components/AdminReminderManagementPanel.tsx').then((module) => ({
+    default: module.AdminReminderManagementPanel,
+  }))
+);
+const AdminCitizenCategoryPanel = React.lazy(() =>
+  import('../components/AdminCitizenCategoryPanel.tsx').then((module) => ({
+    default: module.AdminCitizenCategoryPanel,
+  }))
+);
+const Esp32Simulator = React.lazy(() =>
+  import('../components/Esp32Simulator.tsx').then((module) => ({
+    default: module.Esp32Simulator,
+  }))
+);
+const SmartAdminModules = React.lazy(() =>
+  import('../components/SmartAdminModules.tsx').then((module) => ({
+    default: module.SmartAdminModules,
+  }))
+);
 
 const ADMIN_ULB_TYPES = [
   'City Corporation',
@@ -1458,6 +1492,16 @@ export const AdminDashboard: React.FC<{ onOpenLiveDisplay: () => void }> = ({
         adminTabLabel(tabHistory.previous) || (activeTab !== 'overview' ? adminTabLabel('overview') : null)
       }
     >
+      <React.Suspense
+        fallback={
+          <div className="flex min-h-[240px] items-center justify-center" role="status" aria-live="polite">
+            <div className="w-7 h-7 border-2 border-[#0B2545] border-t-transparent rounded-full animate-spin mr-3" />
+            <span className="text-sm text-slate-600 dark:text-slate-300">
+              {tr(lang, 'Loading this section...', 'ಈ ವಿಭಾಗ ಲೋಡ್ ಆಗುತ್ತಿದೆ...')}
+            </span>
+          </div>
+        }
+      >
       {error && (
         <div className="portal-alert mb-5 p-3.5 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700">
           {error}
@@ -2686,7 +2730,7 @@ export const AdminDashboard: React.FC<{ onOpenLiveDisplay: () => void }> = ({
                                     address: o.address || '',
                                     latitude: o.latitude != null ? String(o.latitude) : '',
                                     longitude: o.longitude != null ? String(o.longitude) : '',
-                                    locationSourceUrl: o.locationSourceUrl || o.sourceUrl || '',
+                                    locationSourceUrl: o.locationSourceUrl || '',
                                     locationVerificationNotes: o.locationVerificationNotes || '',
                                   });
                                 }
@@ -4230,6 +4274,7 @@ export const AdminDashboard: React.FC<{ onOpenLiveDisplay: () => void }> = ({
         activeTab === 'smart_ops_security') && (
         <SmartAdminModules view={activeTab as SmartAdminView} />
       )}
+      </React.Suspense>
     </AdminPortalShell>
   );
 };

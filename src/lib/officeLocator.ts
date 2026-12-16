@@ -123,15 +123,22 @@ export function getNormalizedVerificationStatus(
   office: MunicipalOffice | null | undefined
 ): VerificationStatusValue {
   if (!office) return 'pending_verification';
-  if (office.verificationStatus === 'verified') return 'verified';
+  if (office.isDemoData && office.verificationStatus === 'verified') {
+    return 'pending_verification';
+  }
+  if (office.verificationStatus === 'verified' && sanitizeHttpUrl(office.sourceUrl)) {
+    return 'verified';
+  }
   if (office.verificationStatus === 'needs_review') return 'needs_review';
-  if (office.verificationStatus === 'pending_verification') return 'pending_verification';
-  return office.isActive ? 'verified' : 'pending_verification';
+  return 'pending_verification';
 }
 
 export function isOfficeVerified(office: MunicipalOffice | null | undefined): boolean {
   return Boolean(
-    office && office.isActive === true && getNormalizedVerificationStatus(office) === 'verified'
+    office &&
+      office.isActive === true &&
+      office.isDemoData !== true &&
+      getNormalizedVerificationStatus(office) === 'verified'
   );
 }
 
@@ -140,7 +147,11 @@ export function getNormalizedLocationVerificationStatus(
 ): VerificationStatusValue {
   if (!office) return 'pending_verification';
   const validCoords = hasValidCoordinates(office.latitude, office.longitude);
-  if (office.locationVerificationStatus === 'verified' && validCoords) {
+  if (
+    office.locationVerificationStatus === 'verified' &&
+    validCoords &&
+    sanitizeHttpUrl(office.locationSourceUrl)
+  ) {
     return 'verified';
   }
   if (office.locationVerificationStatus === 'needs_review') {
@@ -149,14 +160,6 @@ export function getNormalizedLocationVerificationStatus(
   if (office.locationVerificationStatus === 'pending_verification') {
     return 'pending_verification';
   }
-  // Legacy fallback ONLY if API payload predates locationVerificationStatus column AND has verified coords
-  if (
-    office.locationVerificationStatus == null &&
-    validCoords &&
-    getNormalizedVerificationStatus(office) === 'verified'
-  ) {
-    return 'verified';
-  }
   return 'pending_verification';
 }
 
@@ -164,6 +167,7 @@ export function isOfficeLocationVerified(office: MunicipalOffice | null | undefi
   return Boolean(
     office &&
       office.isActive === true &&
+      office.isDemoData !== true &&
       hasValidCoordinates(office.latitude, office.longitude) &&
       getNormalizedLocationVerificationStatus(office) === 'verified'
   );

@@ -1,13 +1,34 @@
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, useEffect, useState } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext.tsx';
-import { LoginPage } from './pages/LoginPage.tsx';
-import { AdminDashboard } from './dashboards/AdminDashboard.tsx';
-import { CitizenDashboard } from './dashboards/CitizenDashboard.tsx';
-import { EmployeeDashboard } from './dashboards/EmployeeDashboard.tsx';
-import { LiveDisplayBoard } from './components/LiveDisplayBoard.tsx';
-import { SelfServiceKiosk } from './components/SelfServiceKiosk.tsx';
-import { RewardQrVerificationPage } from './components/RewardQrVerificationPage.tsx';
-import { ScrollDownIndicatorsManager } from './components/ScrollDownIndicator.tsx';
+
+const LoginPage = React.lazy(() =>
+  import('./pages/LoginPage.tsx').then((module) => ({ default: module.LoginPage }))
+);
+const AdminDashboard = React.lazy(() =>
+  import('./dashboards/AdminDashboard.tsx').then((module) => ({ default: module.AdminDashboard }))
+);
+const CitizenDashboard = React.lazy(() =>
+  import('./dashboards/CitizenDashboard.tsx').then((module) => ({ default: module.CitizenDashboard }))
+);
+const EmployeeDashboard = React.lazy(() =>
+  import('./dashboards/EmployeeDashboard.tsx').then((module) => ({ default: module.EmployeeDashboard }))
+);
+const LiveDisplayBoard = React.lazy(() =>
+  import('./components/LiveDisplayBoard.tsx').then((module) => ({ default: module.LiveDisplayBoard }))
+);
+const SelfServiceKiosk = React.lazy(() =>
+  import('./components/SelfServiceKiosk.tsx').then((module) => ({ default: module.SelfServiceKiosk }))
+);
+const RewardQrVerificationPage = React.lazy(() =>
+  import('./components/RewardQrVerificationPage.tsx').then((module) => ({
+    default: module.RewardQrVerificationPage,
+  }))
+);
+const ScrollDownIndicatorsManager = React.lazy(() =>
+  import('./components/ScrollDownIndicator.tsx').then((module) => ({
+    default: module.ScrollDownIndicatorsManager,
+  }))
+);
 
 function readVerifyRewardRoute(): { active: boolean; token: string } {
   if (typeof window === 'undefined') return { active: false, token: '' };
@@ -118,6 +139,19 @@ const PortalRouter: React.FC = () => {
   );
 };
 
+const PortalLoadingFallback: React.FC = () => {
+  const { lang } = useAuth();
+  return (
+    <div className="min-h-screen bg-[#F5F7FA] dark:bg-slate-950 flex flex-col items-center justify-center p-6">
+      <div className="h-1 w-40 bg-gradient-to-r from-[#FF9933] via-white to-[#138808] rounded-full mb-5" />
+      <div className="w-8 h-8 border-2 border-[#0B2545] border-t-transparent dark:border-amber-400 dark:border-t-transparent rounded-full animate-spin mb-3" />
+      <p className="text-xs font-medium text-slate-600 dark:text-slate-300">
+        {lang === 'kn' ? 'ಅಧಿಕೃತ ಸೇವೆಗಳು ಲೋಡ್ ಆಗುತ್ತಿವೆ...' : 'Loading official services...'}
+      </p>
+    </div>
+  );
+};
+
 const GmpQuotaBanner: React.FC<{ visible: boolean }> = ({ visible }) => {
   const { lang } = useAuth();
   if (!visible) return null;
@@ -168,8 +202,12 @@ export default function App() {
   return (
     <AuthProvider>
       <GmpQuotaBanner visible={gmpQuotaExceeded} />
-      <PortalRouter />
-      <ScrollDownIndicatorsManager />
+      <Suspense fallback={<PortalLoadingFallback />}>
+        <PortalRouter />
+      </Suspense>
+      <Suspense fallback={null}>
+        <ScrollDownIndicatorsManager />
+      </Suspense>
     </AuthProvider>
   );
 }

@@ -51,35 +51,21 @@ import type { ReceiptPayload } from '../lib/exportReports.ts';
 import { AnimatedCounter } from '../components/AnimatedCounter.tsx';
 import { CitizenPortalShell, type CitizenTopNavItem } from '../components/CitizenPortalShell.tsx';
 import { PortalBackButton } from '../components/PortalBackButton.tsx';
-import { CitizenOverviewSections } from '../components/CitizenOverviewSections.tsx';
 import { PriorityLevelBadge } from '../components/RewardPriorityManagementPanel.tsx';
-import { CitizenRewardsCatalogueAndRedeem } from '../components/CitizenRewardsCatalogueAndRedeem.tsx';
-import {
-  CitizenRemindersSection,
-  type CitizenReminderCounts,
-} from '../components/CitizenRemindersSection.tsx';
-import { CitizenCategorySection } from '../components/CitizenCategorySection.tsx';
-import { PublicHolidaysView } from '../components/PublicHolidaysView.tsx';
+import type { CitizenReminderCounts } from '../components/CitizenRemindersSection.tsx';
 import {
   SearchableLocationSelect,
   buildLocationSearchText,
 } from '../components/SearchableLocationSelect.tsx';
-import {
-  CitizenAppointmentsView,
-  CitizenDownloadsView,
-  CitizenHelpView,
-  CitizenProfileView,
-} from '../components/CitizenSecondaryViews.tsx';
 import type {
   CitizenDraftDoc,
   CitizenOverviewData,
   CitizenRewardWalletData,
   DocUploadFeedbackMap,
 } from '../components/citizenTypes.ts';
-import {
-  GoogleOfficeMap,
-  type MapPin as OfficeMapPin,
-  type RegionFocusTarget,
+import type {
+  MapPin as OfficeMapPin,
+  RegionFocusTarget,
 } from '../components/GoogleOfficeMap.tsx';
 import {
   buildGoogleMapsLinks,
@@ -93,15 +79,82 @@ import {
   parseCoordinate,
   sanitizeHttpUrl,
 } from '../lib/officeLocator.ts';
-import { TokenReceiptModal } from '../components/TokenReceiptModal.tsx';
 import {
-  ApplicationConfirmationModal,
   type ApplicationReviewPayload,
   type ApplicationSuccessPayload,
 } from '../components/ApplicationConfirmationModal.tsx';
-import { SmartCitizenTools } from '../components/SmartCitizenTools.tsx';
-import { FindOfficeDocumentsView } from '../components/FindOfficeDocumentsView.tsx';
 import type { AppointmentSlotInfo, MunicipalOffice } from '../types/index.ts';
+
+const CitizenOverviewSections = React.lazy(() =>
+  import('../components/CitizenOverviewSections.tsx').then((module) => ({
+    default: module.CitizenOverviewSections,
+  }))
+);
+const CitizenRewardsCatalogueAndRedeem = React.lazy(() =>
+  import('../components/CitizenRewardsCatalogueAndRedeem.tsx').then((module) => ({
+    default: module.CitizenRewardsCatalogueAndRedeem,
+  }))
+);
+const CitizenRemindersSection = React.lazy(() =>
+  import('../components/CitizenRemindersSection.tsx').then((module) => ({
+    default: module.CitizenRemindersSection,
+  }))
+);
+const CitizenCategorySection = React.lazy(() =>
+  import('../components/CitizenCategorySection.tsx').then((module) => ({
+    default: module.CitizenCategorySection,
+  }))
+);
+const PublicHolidaysView = React.lazy(() =>
+  import('../components/PublicHolidaysView.tsx').then((module) => ({
+    default: module.PublicHolidaysView,
+  }))
+);
+const CitizenAppointmentsView = React.lazy(() =>
+  import('../components/CitizenSecondaryViews.tsx').then((module) => ({
+    default: module.CitizenAppointmentsView,
+  }))
+);
+const CitizenDownloadsView = React.lazy(() =>
+  import('../components/CitizenSecondaryViews.tsx').then((module) => ({
+    default: module.CitizenDownloadsView,
+  }))
+);
+const CitizenHelpView = React.lazy(() =>
+  import('../components/CitizenSecondaryViews.tsx').then((module) => ({
+    default: module.CitizenHelpView,
+  }))
+);
+const CitizenProfileView = React.lazy(() =>
+  import('../components/CitizenSecondaryViews.tsx').then((module) => ({
+    default: module.CitizenProfileView,
+  }))
+);
+const GoogleOfficeMap = React.lazy(() =>
+  import('../components/GoogleOfficeMap.tsx').then((module) => ({
+    default: module.GoogleOfficeMap,
+  }))
+);
+const TokenReceiptModal = React.lazy(() =>
+  import('../components/TokenReceiptModal.tsx').then((module) => ({
+    default: module.TokenReceiptModal,
+  }))
+);
+const ApplicationConfirmationModal = React.lazy(() =>
+  import('../components/ApplicationConfirmationModal.tsx').then((module) => ({
+    default: module.ApplicationConfirmationModal,
+  }))
+);
+const SmartCitizenTools = React.lazy(() =>
+  import('../components/SmartCitizenTools.tsx').then((module) => ({
+    default: module.SmartCitizenTools,
+  }))
+);
+const FindOfficeDocumentsView = React.lazy(() =>
+  import('../components/FindOfficeDocumentsView.tsx').then((module) => ({
+    default: module.FindOfficeDocumentsView,
+  }))
+);
 
 const OFFICIAL_ULB_TYPES = [
   'City Corporation',
@@ -1467,10 +1520,10 @@ export const CitizenDashboard: React.FC<{ onOpenLiveDisplay: () => void }> = ({
 
   // Ensure reference data is loaded whenever Citizen opens tabs requiring district/office lists
   useEffect(() => {
-    if ((activeTab === 'offices' || activeTab === 'complaints' || activeTab === 'book') && !referenceData) {
-      refreshReferenceData();
+    if (activeTab === 'offices' || activeTab === 'complaints' || activeTab === 'book') {
+      void refreshReferenceData();
     }
-  }, [activeTab, referenceData, refreshReferenceData]);
+  }, [activeTab, refreshReferenceData]);
 
   const totalVerifiedOfficesCount = useMemo(
     () => (referenceData?.offices || []).filter((o) => isOfficeVerified(o)).length,
@@ -1759,6 +1812,16 @@ export const CitizenDashboard: React.FC<{ onOpenLiveDisplay: () => void }> = ({
           : citizenTabLabel(tabHistory.previous) || (activeTab !== 'overview' ? citizenTabLabel('overview') : null)
       }
     >
+      <React.Suspense
+        fallback={
+          <div className="flex min-h-[240px] items-center justify-center" role="status" aria-live="polite">
+            <div className="w-7 h-7 border-2 border-[#0B2545] border-t-transparent rounded-full animate-spin mr-3" />
+            <span className="text-sm text-slate-600 dark:text-slate-300">
+              {tr(lang, 'Loading this section...', 'ಈ ವಿಭಾಗ ಲೋಡ್ ಆಗುತ್ತಿದೆ...')}
+            </span>
+          </div>
+        }
+      >
       {error && (
         <div className="portal-alert mb-4 p-3.5 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-xs text-red-700 dark:text-red-300 flex items-center justify-between gap-3">
           <span>{error}</span>
@@ -3623,17 +3686,10 @@ export const CitizenDashboard: React.FC<{ onOpenLiveDisplay: () => void }> = ({
           {selectedOfficeEntry && (() => {
             const safeSourceUrl = sanitizeHttpUrl(selectedOfficeEntry.office.sourceUrl);
             const safeLocationSourceUrl = sanitizeHttpUrl(selectedOfficeEntry.office.locationSourceUrl);
+            const verifiedAddress = selectedOfficeEntry.office.isDemoData
+              ? null
+              : selectedOfficeEntry.office.address;
             const isVerifiedRec = selectedOfficeEntry.isVerified;
-console.log('OFFICE VERIFICATION DEBUG:', {
-  officeCode: selectedOfficeEntry.office.officeCode,
-  isVerified: selectedOfficeEntry.isVerified,
-  verificationStatus: selectedOfficeEntry.verificationStatus,
-  isLocationVerified: selectedOfficeEntry.isLocationVerified,
-  locationVerificationStatus: selectedOfficeEntry.locationVerificationStatus,
-  address: selectedOfficeEntry.office.address,
-  sourceUrl: selectedOfficeEntry.office.sourceUrl
-});
-        
             const isLocVerified = selectedOfficeEntry.isLocationVerified;
             const statusLabel =
               selectedOfficeEntry.verificationStatus === 'verified'
@@ -3700,7 +3756,7 @@ console.log('OFFICE VERIFICATION DEBUG:', {
                       </p>
                     </div>
                     <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
-                      {selectedOfficeEntry.office.address ||
+                      {verifiedAddress ||
                         tr(
                           lang,
                           'Official street address pending verification.',
@@ -3708,20 +3764,20 @@ console.log('OFFICE VERIFICATION DEBUG:', {
                         )}
                     </p>
                     {safeSourceUrl && (
-                      <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 flex items-center gap-1.5">
-                        <Globe className="w-3.5 h-3.5 text-[#1557B0] dark:text-sky-400 shrink-0" />
-                        <span className="font-medium text-slate-700 dark:text-slate-300">
-                          {tr(lang, 'Official Source:', 'ಅಧಿಕೃತ ಮೂಲ:')}
-                        </span>
-                        <a
-                          href={safeSourceUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-[#1557B0] dark:text-sky-400 hover:underline break-all"
-                        >
-                          {safeSourceUrl}
-                        </a>
-                      </p>
+                      isVerifiedRec && (
+                        <div className="mt-2">
+                          <a
+                            href={safeSourceUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="portal-btn inline-flex items-center gap-2 px-3 py-2 text-xs font-semibold rounded-lg bg-white dark:bg-slate-900 border border-[#1557B0] text-[#1557B0] dark:border-sky-400 dark:text-sky-400 hover:bg-blue-50 dark:hover:bg-slate-800"
+                          >
+                            <Globe className="w-3.5 h-3.5" />
+                            <span>{tr(lang, 'Open Official Website', 'ಅಧಿಕೃತ ವೆಬ್‌ಸೈಟ್ ತೆರೆಯಿರಿ')}</span>
+                            <ExternalLink className="w-3.5 h-3.5" />
+                          </a>
+                        </div>
+                      )
                     )}
                     {safeLocationSourceUrl && safeLocationSourceUrl !== safeSourceUrl && (
                       <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 flex items-center gap-1.5">
@@ -3766,7 +3822,9 @@ console.log('OFFICE VERIFICATION DEBUG:', {
                   <div className="flex items-center gap-2 text-slate-700 dark:text-slate-300">
                     <Phone className="w-3.5 h-3.5 text-[#1557B0] dark:text-sky-400 shrink-0" />
                     <span className="font-mono">
-                      {selectedOfficeEntry.office.contactPhone ||
+                      {(selectedOfficeEntry.office.isDemoData
+                        ? null
+                        : selectedOfficeEntry.office.contactPhone) ||
                         tr(lang, 'Pending verification', 'ಪರಿಶೀಲನೆ ಬಾಕಿ')}
                     </span>
                   </div>
@@ -3777,7 +3835,9 @@ console.log('OFFICE VERIFICATION DEBUG:', {
                   <div className="flex items-center gap-2 text-slate-700 dark:text-slate-300">
                     <Mail className="w-3.5 h-3.5 text-[#1557B0] dark:text-sky-400 shrink-0" />
                     <span className="truncate">
-                      {selectedOfficeEntry.office.contactEmail ||
+                      {(selectedOfficeEntry.office.isDemoData
+                        ? null
+                        : selectedOfficeEntry.office.contactEmail) ||
                         tr(lang, 'Pending verification', 'ಪರಿಶೀಲನೆ ಬಾಕಿ')}
                     </span>
                   </div>
@@ -3987,6 +4047,8 @@ console.log('OFFICE VERIFICATION DEBUG:', {
                   const { office: o, district, taluk, distanceKm } = entry;
                   const isSelected = selectedOfficeId === o.id;
                   const safeSource = sanitizeHttpUrl(o.sourceUrl);
+                  const verifiedAddress = o.isDemoData ? null : o.address;
+                  const verifiedContactPhone = o.isDemoData ? null : o.contactPhone;
                   const cardNavLinks = buildGoogleMapsLinks({
                     verified: entry.isVerified,
                     locationVerified: entry.isLocationVerified,
@@ -4060,7 +4122,7 @@ console.log('OFFICE VERIFICATION DEBUG:', {
                             </p>
                           )}
                           <p className="text-xs text-slate-500 mt-1">
-                            {o.address ||
+                            {verifiedAddress ||
                               tr(
                                 lang,
                                 'Official address pending verification',
@@ -4076,7 +4138,9 @@ console.log('OFFICE VERIFICATION DEBUG:', {
                       </div>
                       <p className="text-xs text-slate-500 font-mono mt-3">
                         {o.officeCode}
-                        {o.contactPhone ? ` · ${tr(lang, 'Tel:', 'ದೂರವಾಣಿ:')} ${o.contactPhone}` : ''}
+                        {verifiedContactPhone
+                          ? ` · ${tr(lang, 'Tel:', 'ದೂರವಾಣಿ:')} ${verifiedContactPhone}`
+                          : ''}
                         {` · ${tr(lang, 'Capacity:', 'ಸಾಮರ್ಥ್ಯ:')} ${o.dailyCapacity}/${tr(lang, 'day', 'ದಿನ')}`}
                       </p>
                       {(cardNavLinks.canNavigate || safeSource) && (
@@ -4109,7 +4173,7 @@ console.log('OFFICE VERIFICATION DEBUG:', {
                               <span>{tr(lang, 'Get Directions', 'ಮಾರ್ಗದರ್ಶನ ಪಡೆಯಿರಿ')}</span>
                             </a>
                           )}
-                          {safeSource && (
+                          {safeSource && entry.isVerified && (
                             <a
                               href={safeSource}
                               target="_blank"
@@ -4118,7 +4182,7 @@ console.log('OFFICE VERIFICATION DEBUG:', {
                               className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium rounded-md text-[#1557B0] dark:text-sky-400 hover:underline"
                             >
                               <Globe className="w-3 h-3" />
-                              <span>{tr(lang, 'Official Source', 'ಅಧಿಕೃತ ಮೂಲ')}</span>
+                              <span>{tr(lang, 'Open Official Website', 'ಅಧಿಕೃತ ವೆಬ್‌ಸೈಟ್ ತೆರೆಯಿರಿ')}</span>
                             </a>
                           )}
                         </div>
@@ -4436,7 +4500,10 @@ console.log('OFFICE VERIFICATION DEBUG:', {
         />
       )}
 
-      <TokenReceiptModal receipt={receiptModal} onClose={() => setReceiptModal(null)} />
+      {receiptModal && (
+        <TokenReceiptModal receipt={receiptModal} onClose={() => setReceiptModal(null)} />
+      )}
+      </React.Suspense>
     </CitizenPortalShell>
   );
 };

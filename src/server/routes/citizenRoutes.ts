@@ -47,6 +47,7 @@ import {
   getOrCreateCitizenReminderPreferences,
   markAllCitizenRemindersRead,
   performCitizenReminderAction,
+  toIstDateString,
   updateCitizenReminderPreferences,
 } from '../reminderService.ts';
 import {
@@ -90,7 +91,7 @@ function formatDateKey(dateStr: string) {
 router.get('/overview', async (req: AuthRequest, res) => {
   try {
     const userId = req.authUser!.id;
-    const todayStr = new Date().toISOString().slice(0, 10);
+    const todayStr = toIstDateString(new Date());
 
     const [profileRow] = await withDbRetry(() =>
       db

@@ -31,7 +31,7 @@
 
 ### Employee Endpoints (`/api/employee`, role: `employee` or `admin`)
 - `GET /api/employee/overview` — Assigned counter metrics, currently serving token, waiting queue, pending applications, and assigned civic complaints.
-- `POST /api/employee/queue/call-next` — Concurrency-safe next-token selection using PostgreSQL `FOR UPDATE SKIP LOCKED` (prioritizing priority tokens, then appointment time).
+- `POST /api/employee/queue/call-next` — Concurrency-safe next-token selection using PostgreSQL `FOR UPDATE SKIP LOCKED` and the current India Standard Time (IST) queue date.
 - `POST /api/employee/queue/:tokenId/recall` — Re-announce the currently called token to displays and ESP32 units.
 - `POST /api/employee/queue/:tokenId/start` — Transition a called token to `serving`.
 - `POST /api/employee/queue/:tokenId/complete` — Mark service complete and record turnaround time.

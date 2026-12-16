@@ -1,6 +1,3 @@
-import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
-import QRCode from 'qrcode';
 import { formatIstDateTime } from './api.ts';
 import type { LangCode } from '../types/index.ts';
 
@@ -41,6 +38,7 @@ export function buildRewardPassVerifyUrl(verificationToken: string): string {
 }
 
 export async function generateRewardPassQrDataUrl(verificationToken: string): Promise<string> {
+  const { default: QRCode } = await import('qrcode');
   const verifyUrl = buildRewardPassVerifyUrl(verificationToken);
   return QRCode.toDataURL(verifyUrl, {
     width: 260,
@@ -245,6 +243,7 @@ async function downloadKannadaRewardReceiptPdf(
     Math.min(height - 46, y + 62)
   );
 
+  const { default: jsPDF } = await import('jspdf');
   const doc = new jsPDF({ unit: 'pt', format: 'a4' });
   doc.addImage(canvas.toDataURL('image/png'), 'PNG', 0, 0, 595.28, 841.89);
   doc.save(`KA-Reward-Receipt-${receipt.transactionId}.pdf`);
@@ -263,6 +262,10 @@ export async function downloadRewardReceiptPdf(
     return;
   }
 
+  const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([
+    import('jspdf'),
+    import('jspdf-autotable'),
+  ]);
   const doc = new jsPDF({ unit: 'pt', format: 'a4' });
 
   // Tricolour top ribbon

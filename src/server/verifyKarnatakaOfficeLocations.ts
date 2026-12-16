@@ -6,10 +6,41 @@ export interface VerifiedOfficeLocationRecord {
   officeCode: string;
   latitude: number;
   longitude: number;
-  address?: string | null;
   locationSourceUrl: string;
   locationVerificationNotes: string;
 }
+
+const REJECTED_OFFICE_LOCATION_SOURCES = [
+  {
+    officeCode: 'KA-VJP-CC-VIJAYAPURA',
+    locationSourceUrl: 'https://www.openstreetmap.org/node/6175030085',
+    address: 'Vijayapura City Corporation Office, Bagalkot Road, Vijayapura',
+    reason: 'The mapped OSM node is tagged as an apartment, not a municipal office.',
+  },
+] as const;
+
+const OSM_IMPORTED_OFFICE_ADDRESSES = [
+  {
+    officeCode: 'KA-GDG-CMC-GADAG',
+    address: 'City Municipal Council Gadag-Betageri, Station Road, Gadag-Betageri – 582101',
+    locationSourceUrl: 'https://www.openstreetmap.org/node/1462149859',
+  },
+  {
+    officeCode: 'KA-TMK-TP-GUBBI',
+    address: 'Gubbi Town Panchayath, M G Road, Gubbi, Tumakuru District',
+    locationSourceUrl: 'https://www.openstreetmap.org/way/192888668',
+  },
+  {
+    officeCode: 'KA-UDP-TP-SALIGRAMA',
+    address: 'Saligrama Town Panchayat, Saligrama, Udupi District',
+    locationSourceUrl: 'https://www.openstreetmap.org/node/11982674605',
+  },
+  {
+    officeCode: 'KA-VJN-CMC-HOSAPETE',
+    address: 'Hospet City Municipal Council Office, Ballari–Hubballi Road, Hosapete, Vijayanagara District',
+    locationSourceUrl: 'https://www.openstreetmap.org/way/313270517',
+  },
+] as const;
 
 /**
  * Audited, exact building-level OpenStreetMap POIs for Karnataka Urban Local Bodies (ULBs).
@@ -65,7 +96,6 @@ export const VERIFIED_OSM_OFFICE_LOCATIONS: VerifiedOfficeLocationRecord[] = [
     officeCode: 'KA-GDG-CMC-GADAG',
     latitude: 15.433855,
     longitude: 75.635954,
-    address: 'City Municipal Council Gadag-Betageri, Station Road, Gadag-Betageri – 582101',
     locationSourceUrl: 'https://www.openstreetmap.org/node/1462149859',
     locationVerificationNotes:
       'Verified exact municipal building POI from OpenStreetMap (node/1462149859: Gadag-Betageri City Municipal Council, Station Road).',
@@ -122,7 +152,6 @@ export const VERIFIED_OSM_OFFICE_LOCATIONS: VerifiedOfficeLocationRecord[] = [
     officeCode: 'KA-TMK-TP-GUBBI',
     latitude: 13.314149,
     longitude: 76.940483,
-    address: 'Gubbi Town Panchayath, M G Road, Gubbi, Tumakuru District',
     locationSourceUrl: 'https://www.openstreetmap.org/way/192888668',
     locationVerificationNotes:
       'Verified exact municipal building polygon from OpenStreetMap (way/192888668: Gubbi Town Panchayath / ಗುಬ್ಬಿ ಪಟ್ಟಣ ಪಂಚಾಯತಿ, M G Road).',
@@ -139,7 +168,6 @@ export const VERIFIED_OSM_OFFICE_LOCATIONS: VerifiedOfficeLocationRecord[] = [
     officeCode: 'KA-UDP-TP-SALIGRAMA',
     latitude: 13.496053,
     longitude: 74.709824,
-    address: 'Saligrama Town Panchayat, Saligrama, Udupi District',
     locationSourceUrl: 'https://www.openstreetmap.org/node/11982674605',
     locationVerificationNotes:
       'Verified exact municipal building POI from OpenStreetMap (node/11982674605: Saligrama Town Panchayat / ಸಾಲಿಗ್ರಾಮ ಪಟ್ಟಣ ಪಂಚಾಯತ್).',
@@ -148,7 +176,6 @@ export const VERIFIED_OSM_OFFICE_LOCATIONS: VerifiedOfficeLocationRecord[] = [
     officeCode: 'KA-VJN-CMC-HOSAPETE',
     latitude: 15.27237,
     longitude: 76.388418,
-    address: 'Hospet City Municipal Council Office, Ballari–Hubballi Road, Hosapete, Vijayanagara District',
     locationSourceUrl: 'https://www.openstreetmap.org/way/313270517',
     locationVerificationNotes:
       'Verified exact municipal building polygon from OpenStreetMap (way/313270517: Hospet City Municipal Office / ಹೊಸಪೇಟೆ ನಗರಸಭೆ).',
@@ -160,15 +187,6 @@ export const VERIFIED_OSM_OFFICE_LOCATIONS: VerifiedOfficeLocationRecord[] = [
     locationSourceUrl: 'https://www.openstreetmap.org/node/12870553625',
     locationVerificationNotes:
       'Verified exact municipal building POI from OpenStreetMap (node/12870553625: Hoovina Hadagali Municipal Office, 583219).',
-  },
-  {
-    officeCode: 'KA-VJP-CC-VIJAYAPURA',
-    latitude: 16.80541,
-    longitude: 75.717935,
-    address: 'Vijayapura City Corporation Office, Bagalkot Road, Vijayapura',
-    locationSourceUrl: 'https://www.openstreetmap.org/node/6175030085',
-    locationVerificationNotes:
-      'Verified exact municipal building POI from OpenStreetMap (node/6175030085: Vijayapur City Corporation Office, Bagalkot Road).',
   },
   {
     officeCode: 'KA-YDG-CMC-YADGIR',
@@ -203,15 +221,74 @@ export async function applyVerifiedKarnatakaOfficeLocations() {
 
   let updated = 0;
   let skippedExisting = 0;
+  let rejectedLocationsCleared = 0;
+  let osmAddressesCleared = 0;
+  let rejectedAddressesCleared = 0;
 
   await db.transaction(async (tx) => {
+    for (const osmAddress of OSM_IMPORTED_OFFICE_ADDRESSES) {
+      const existing = officeByCode.get(osmAddress.officeCode);
+      if (
+        !existing ||
+        existing.verifiedBy !== null ||
+        existing.locationVerifiedBy !== null ||
+        existing.locationSourceUrl !== osmAddress.locationSourceUrl ||
+        existing.address !== osmAddress.address
+      ) {
+        continue;
+      }
+
+      await tx
+        .update(municipalOffices)
+        .set({ address: null })
+        .where(eq(municipalOffices.id, existing.id));
+      osmAddressesCleared++;
+    }
+
+    for (const rejected of REJECTED_OFFICE_LOCATION_SOURCES) {
+      const existing = officeByCode.get(rejected.officeCode);
+      if (!existing) {
+        continue;
+      }
+
+      if (existing.verifiedBy === null && existing.address === rejected.address) {
+        await tx
+          .update(municipalOffices)
+          .set({ address: null })
+          .where(eq(municipalOffices.id, existing.id));
+        rejectedAddressesCleared++;
+      }
+      if (
+        existing.locationVerifiedBy !== null ||
+        existing.locationSourceUrl !== rejected.locationSourceUrl
+      ) {
+        continue;
+      }
+
+      await tx
+        .update(municipalOffices)
+        .set({
+          latitude: null,
+          longitude: null,
+          locationVerificationStatus: 'pending_verification',
+          locationVerifiedAt: null,
+          locationSourceUrl: null,
+          locationVerificationNotes: rejected.reason,
+        })
+        .where(eq(municipalOffices.id, existing.id));
+      rejectedLocationsCleared++;
+    }
+
     for (const rec of VERIFIED_OSM_OFFICE_LOCATIONS) {
       const existing = officeByCode.get(rec.officeCode);
       if (!existing) {
         throw new Error(`Expected municipal office not found for code: ${rec.officeCode}`);
       }
-      // Preserve any already-populated office coordinates untouched
-      if (existing.latitude != null && existing.longitude != null) {
+      // Never overwrite a record that is already verified or explicitly admin-reviewed.
+      if (
+        existing.locationVerificationStatus === 'verified' ||
+        existing.locationVerifiedBy !== null
+      ) {
         skippedExisting++;
         continue;
       }
@@ -257,10 +334,6 @@ export async function applyVerifiedKarnatakaOfficeLocations() {
         locationSourceUrl: rec.locationSourceUrl,
         locationVerificationNotes: rec.locationVerificationNotes,
       };
-      if (rec.address && !existing.address) {
-        updateValues.address = rec.address;
-      }
-
       await tx
         .update(municipalOffices)
         .set(updateValues)
@@ -271,7 +344,14 @@ export async function applyVerifiedKarnatakaOfficeLocations() {
     }
   });
 
-  return { updated, skippedExisting, totalInDataset: VERIFIED_OSM_OFFICE_LOCATIONS.length };
+  return {
+    updated,
+    skippedExisting,
+    rejectedLocationsCleared,
+    osmAddressesCleared,
+    rejectedAddressesCleared,
+    totalInDataset: VERIFIED_OSM_OFFICE_LOCATIONS.length,
+  };
 }
 
 const isDirectRun =

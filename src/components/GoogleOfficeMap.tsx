@@ -8,7 +8,7 @@ import {
   useAdvancedMarkerRef,
   useMap,
 } from '@vis.gl/react-google-maps';
-import { AlertTriangle, CheckCircle2, ExternalLink, MapPin as MapPinIcon, Navigation } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, ExternalLink, Globe, MapPin as MapPinIcon, Navigation } from 'lucide-react';
 import {
   buildGoogleMapsLinks,
   hasValidCoordinates,
@@ -164,18 +164,16 @@ const OfficeMarkerItem: React.FC<OfficeMarkerItemProps> = ({
               <p className="text-[11px] text-slate-600 leading-snug">{pin.details}</p>
             )}
 
-            {safeSourceUrl && (
+            {safeSourceUrl && pin.verified !== false && (
               <p className="text-[11px] text-slate-600">
-                <span className="font-semibold text-slate-700">
-                  {tr(lang, 'Official Source:', 'ಅಧಿಕೃತ ಮೂಲ:')}{' '}
-                </span>
                 <a
                   href={safeSourceUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-[#1557B0] hover:underline break-all"
+                  className="inline-flex items-center gap-1.5 rounded-md border border-[#1557B0] px-2.5 py-1.5 text-[11px] font-semibold text-[#1557B0] hover:bg-blue-50"
                 >
-                  {safeSourceUrl.replace(/^https?:\/\//, '').replace(/\/$/, '')}
+                  <Globe className="w-3 h-3" />
+                  <span>{tr(lang, 'Open Official Website', 'ಅಧಿಕೃತ ವೆಬ್‌ಸೈಟ್ ತೆರೆಯಿರಿ')}</span>
                 </a>
               </p>
             )}

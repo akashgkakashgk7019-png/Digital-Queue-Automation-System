@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { io, type Socket } from 'socket.io-client';
+import type { Socket } from 'socket.io-client';
 import { apiFetch } from '../lib/api.ts';
 import { translateError } from '../i18n/translations.ts';
 import type { AuthUser, LangCode, ReferenceData, TokenCallEvent, UserRole } from '../types/index.ts';
@@ -183,46 +183,58 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Connect Socket.IO once authenticated (or for live display)
   useEffect(() => {
-    const socketUrl = (import.meta.env?.VITE_SOCKET_URL || '').trim() || window.location.origin;
-    const s = io(socketUrl, {
-      transports: ['websocket', 'polling'],
-      withCredentials: true,
-      auth: token ? { token } : undefined,
-      reconnection: true,
-      reconnectionAttempts: Infinity,
-      reconnectionDelay: 1000,
-      reconnectionDelayMax: 5000,
-    });
-    socketRef.current = s;
-    setSocket(s);
+    let active = true;
+    let currentSocket: Socket | null = null;
 
-    s.on('connect', () => {
-      setSocketConnected(true);
-      if (user) {
-        s.emit('join:user', user.id);
-        if (user.role === 'admin') s.emit('join:admin');
-        if (user.employeeProfile?.officeId) {
-          s.emit('join:office', user.employeeProfile.officeId);
-        }
-      }
-    });
+    void import('socket.io-client')
+      .then(({ io }) => {
+        if (!active) return;
+        const socketUrl = (import.meta.env?.VITE_SOCKET_URL || '').trim() || window.location.origin;
+        const s = io(socketUrl, {
+          transports: ['websocket', 'polling'],
+          withCredentials: true,
+          auth: token ? { token } : undefined,
+          reconnection: true,
+          reconnectionAttempts: Infinity,
+          reconnectionDelay: 1000,
+          reconnectionDelayMax: 5000,
+        });
+        currentSocket = s;
+        socketRef.current = s;
+        setSocket(s);
 
-    s.on('disconnect', () => setSocketConnected(false));
+        s.on('connect', () => {
+          setSocketConnected(true);
+          if (user) {
+            s.emit('join:user', user.id);
+            if (user.role === 'admin') s.emit('join:admin');
+            if (user.employeeProfile?.officeId) {
+              s.emit('join:office', user.employeeProfile.officeId);
+            }
+          }
+        });
 
-    s.on('token:called', (payload: TokenCallEvent) => {
-      setLastTokenCall(payload);
-    });
+        s.on('disconnect', () => setSocketConnected(false));
 
-    s.on('iot:display_update', (payload: TokenCallEvent) => {
-      setLastTokenCall(payload);
-    });
+        s.on('token:called', (payload: TokenCallEvent) => {
+          setLastTokenCall(payload);
+        });
 
-    s.on('holidays:updated', () => {
-      void refreshReferenceData();
-    });
+        s.on('iot:display_update', (payload: TokenCallEvent) => {
+          setLastTokenCall(payload);
+        });
+
+        s.on('holidays:updated', () => {
+          void refreshReferenceData();
+        });
+      })
+      .catch((error: unknown) => {
+        if (active) console.error('Unable to initialize the live update connection:', error);
+      });
 
     return () => {
-      s.disconnect();
+      active = false;
+      currentSocket?.disconnect();
       socketRef.current = null;
       setSocket(null);
       setSocketConnected(false);
