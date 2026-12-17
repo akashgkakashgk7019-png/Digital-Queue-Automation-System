@@ -24,7 +24,44 @@ export function playTokenChime(): void {
 
 let lastSpokenKey = '';
 let lastSpokenAt = 0;
+let announcementId = 0;
 const IDLE_OLED_LABELS = new Set(['', 'NO ACTIVE TOKEN', 'READY', 'WAIT', '--', '—']);
+const DIGIT_WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
+
+function getVoicesWhenReady(): Promise<SpeechSynthesisVoice[]> {
+  const synthesis = window.speechSynthesis;
+  const loadedVoices = synthesis.getVoices();
+  if (loadedVoices.length > 0) return Promise.resolve(loadedVoices);
+
+  return new Promise((resolve) => {
+    const finish = () => {
+      window.clearTimeout(timeoutId);
+      synthesis.removeEventListener('voiceschanged', handleVoicesChanged);
+      resolve(synthesis.getVoices());
+    };
+    const handleVoicesChanged = () => {
+      if (synthesis.getVoices().length > 0) finish();
+    };
+    const timeoutId = window.setTimeout(finish, 1200);
+    synthesis.addEventListener('voiceschanged', handleVoicesChanged);
+  });
+}
+
+function formatTokenForSpeech(token: string): string {
+  return token
+    .toUpperCase()
+    .split(/[-\s]+/)
+    .map((part) =>
+      Array.from(part)
+        .map((character) => (/\d/.test(character) ? DIGIT_WORDS[Number(character)] : character))
+        .join(' ')
+    )
+    .join(', ');
+}
+
+function formatCounterForSpeech(counter: string): string {
+  return counter.replace(/\d/g, (digit) => DIGIT_WORDS[Number(digit)]);
+}
 
 export function announceTokenVoice(
   tokenNumber: string,
@@ -37,6 +74,8 @@ export function announceTokenVoice(
     return;
   }
 
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+
   // Prevent duplicate speaker announcements when HTTP response + Socket.IO fire together
   const dedupeKey = `${cleanToken.toUpperCase()}|${cleanCounter.toUpperCase()}|${mode}`;
   const now = Date.now();
@@ -46,32 +85,64 @@ export function announceTokenVoice(
   lastSpokenKey = dedupeKey;
   lastSpokenAt = now;
 
+  const currentAnnouncementId = ++announcementId;
+  const synthesis = window.speechSynthesis;
+  synthesis.cancel();
   playTokenChime();
-  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+  void getVoicesWhenReady().then((voices) => {
+    if (currentAnnouncementId !== announcementId) return;
 
-  try {
-    window.speechSynthesis.cancel();
-    const spokenToken = cleanToken.replace(/-/g, ' ');
-    const voices = window.speechSynthesis.getVoices();
+    const findVoice = (language: string) =>
+      voices.find((voice) => voice.lang.toLowerCase() === language.toLowerCase()) ||
+      voices.find((voice) => voice.lang.toLowerCase().startsWith(language.slice(0, 2).toLowerCase()));
+    const englishVoice = findVoice('en-IN') || findVoice('en-US') || findVoice('en');
+    const kannadaVoice = findVoice('kn-IN') || findVoice('kn');
+    const spokenToken = formatTokenForSpeech(cleanToken);
+    const spokenCounter = formatCounterForSpeech(cleanCounter);
+    const announcements: Array<{ text: string; language: string; voice?: SpeechSynthesisVoice }> = [];
 
-    const speak = (text: string, langPref: string) => {
-      const utter = new SpeechSynthesisUtterance(text);
-      utter.lang = langPref;
-      utter.rate = 0.94;
-      const match = voices.find((v) => v.lang.toLowerCase().startsWith(langPref.slice(0, 2)));
-      if (match) utter.voice = match;
-      window.speechSynthesis.speak(utter);
-    };
-
-    if (mode === 'both' || mode === 'kn') {
-      speak(`ಟೋಕನ್ ಸಂಖ್ಯೆ ${spokenToken}, ದಯವಿಟ್ಟು ${cleanCounter} ಗೆ ಬನ್ನಿ`, 'kn-IN');
+    if ((mode === 'both' || mode === 'en') && englishVoice) {
+      announcements.push({
+        text: `Token number ${spokenToken}, please proceed to ${spokenCounter}.`,
+        language: englishVoice.lang,
+        voice: englishVoice,
+      });
+    } else if (mode === 'en' || mode === 'both') {
+      announcements.push({
+        text: `Token number ${spokenToken}, please proceed to ${spokenCounter}.`,
+        language: 'en-IN',
+      });
     }
-    if (mode === 'both' || mode === 'en') {
-      speak(`Token number ${spokenToken}, please proceed to ${cleanCounter}.`, 'en-IN');
+
+    if ((mode === 'both' || mode === 'kn') && kannadaVoice) {
+      announcements.push({
+        text: `ಟೋಕನ್ ಸಂಖ್ಯೆ ${spokenToken}, ದಯವಿಟ್ಟು ${spokenCounter} ಗೆ ಬನ್ನಿ`,
+        language: kannadaVoice.lang,
+        voice: kannadaVoice,
+      });
+    } else if (mode === 'both' || mode === 'kn') {
+      announcements.push({
+        text: `ಟೋಕನ್ ಸಂಖ್ಯೆ ${spokenToken}, ದಯವಿಟ್ಟು ${spokenCounter} ಗೆ ಬನ್ನಿ`,
+        language: 'kn-IN',
+      });
     }
-  } catch {
-    // Browser speech synthesis unavailable
-  }
+
+    for (const announcement of announcements) {
+      const utterance = new SpeechSynthesisUtterance(announcement.text);
+      utterance.lang = announcement.language;
+      utterance.rate = 0.9;
+      utterance.volume = 1;
+      utterance.voice = announcement.voice || null;
+      utterance.onerror = (event) => {
+        if (event.error !== 'canceled' && event.error !== 'interrupted') {
+          console.warn('Token voice announcement failed:', event.error);
+        }
+      };
+      synthesis.speak(utterance);
+    }
+  }).catch((error: unknown) => {
+    console.warn('Unable to load voices for token announcement:', error);
+  });
 }
 
 // Haversine distance calculation in km between two lat/lng coordinates

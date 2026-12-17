@@ -280,7 +280,7 @@ export const EmployeeDashboard: React.FC<{ onOpenLiveDisplay: () => void }> = ({
           counterNumber: data?.employee.counterNumber,
         },
       });
-      announceTokenVoice(res.token.tokenNumber, res.token.counterNumber || 'Counter 1', 'both');
+      announceTokenVoice(res.token.tokenNumber, res.token.counterNumber || 'Counter 1', 'en');
       setSmsTokenNumber(res.token.tokenNumber);
       setSelectedQueueTokenId(null);
       setLastCompletedTokenNumber(null);
@@ -352,7 +352,7 @@ export const EmployeeDashboard: React.FC<{ onOpenLiveDisplay: () => void }> = ({
         announceTokenVoice(
           res.token.tokenNumber,
           res.token.counterNumber || data?.employee.counterNumber || 'Counter 1',
-          'both'
+          'en'
         );
         setSelectedQueueTokenId(null);
         setLastCompletedTokenNumber(null);
@@ -368,7 +368,7 @@ export const EmployeeDashboard: React.FC<{ onOpenLiveDisplay: () => void }> = ({
         if (res.nextToken && res.esp32?.shouldAnnounce !== false) {
           const nextCounter = res.nextToken.counterNumber || data?.employee.counterNumber || 'Counter 1';
           // Announce ONLY the next waiting token — never announce the completed token
-          announceTokenVoice(res.nextToken.tokenNumber, nextCounter, 'both');
+          announceTokenVoice(res.nextToken.tokenNumber, nextCounter, 'en');
           setSmsTokenNumber(res.nextToken.tokenNumber);
           setLastCompletedTokenNumber(null);
           setBanner(
@@ -597,7 +597,7 @@ export const EmployeeDashboard: React.FC<{ onOpenLiveDisplay: () => void }> = ({
           counterNumber: targetCounter,
         },
       });
-      announceTokenVoice(tokenNumber.trim(), targetCounter, 'both');
+      announceTokenVoice(tokenNumber.trim(), targetCounter, 'en');
       setBanner(
         tr(
           lang,
